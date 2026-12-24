@@ -15,7 +15,7 @@ type Context = IExecuteFunctions | ILoadOptionsFunctions;
 const MAX_TRIES = 4;
 const MAX_WAIT_SECONDS = 60;
 /** For a line that Aniwaffle still works on, because the answer to an earlier try was lost. */
-const MAX_UNFINISHED_SECONDS = 5 * 60;
+const MAX_UNFINISHED_MS = 5 * 60 * 1000;
 const MAX_ERROR_BYTES = 64 * 1024;
 // The answer starts when all of the audio exists. aniwaffle.com gives up on that after about two minutes, with a 524.
 const TIMEOUT_MS = 5 * 60 * 1000;
@@ -64,7 +64,7 @@ const EXPLANATIONS = new Map<unknown, { advice: string; message?: string }>([
 		},
 	],
 	[
-		'idempotency_result_unavailable',
+		410,
 		{
 			message: 'An earlier try of this line failed, or its audio is gone',
 			advice: MAYBE_CHARGED,
@@ -149,7 +149,7 @@ export async function aniwaffleRequest(
 		...(idempotencyKey && { 'Idempotency-Key': idempotencyKey }),
 	};
 	let tries = 0;
-	let unfinishedSeconds = 0;
+	let unfinishedUntil: number | undefined;
 	for (;;) {
 		if (signal?.aborted) throw fail({ message: 'The execution was cancelled' });
 
@@ -181,10 +181,10 @@ export async function aniwaffleRequest(
 		const retryAfter = Math.max(0, Number(answered['retry-after'])) || undefined;
 		let wait: number;
 		let isWorthWaiting: boolean;
-		if (parse(response.body).code === 'idempotency_in_progress') {
+		if (statusCode === 409 && parse(response.body).code === 'idempotency_in_progress') {
 			wait = Math.max(1, retryAfter ?? 2);
-			unfinishedSeconds += wait;
-			isWorthWaiting = unfinishedSeconds <= MAX_UNFINISHED_SECONDS;
+			unfinishedUntil ??= Date.now() + MAX_UNFINISHED_MS;
+			isWorthWaiting = Date.now() + wait * 1000 < unfinishedUntil;
 		} else {
 			tries++;
 			wait = retryAfter ?? 2 ** tries;

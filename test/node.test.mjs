@@ -100,14 +100,22 @@ const search = async (method, answers, filter) => {
 	const list = new Aniwaffle().methods.listSearch[method].call(context, filter);
 	return { results: (await list).results, sent };
 };
+/** Waits take no real time but move the clock. `action` gets a function that moves it too. */
 const noDelay = async (action) => {
 	const { setTimeout } = globalThis;
+	const { now } = Date;
 	const delays = [];
-	globalThis.setTimeout = (callback, ms) => (delays.push(ms), setTimeout(callback, 0));
+	let clock = now();
+	Date.now = () => clock;
+	globalThis.setTimeout = (callback, ms) => {
+		delays.push(ms);
+		return setTimeout(() => ((clock += ms), callback()), 0);
+	};
 	try {
-		await action();
+		await action((ms) => (clock += ms));
 	} finally {
 		globalThis.setTimeout = setTimeout;
+		Date.now = now;
 	}
 	return delays;
 };
@@ -345,11 +353,17 @@ test('waits up to five minutes for a line that Aniwaffle still works on', async 
 	assert.deepEqual(delays, [2_000, 2_000, 2_000, 2_000, 1_000, 90_000, 2_000, 4_000, 8_000]);
 	assert.equal(result.items.length, 1);
 
-	delays = await noDelay(async () => {
-		result = await run(['a'], Array.from({ length: 9 }, () => running('60')));
+	// From the first of these answers on, with the time of the requests and of other waits.
+	delays = await noDelay(async (pass) => {
+		result = await run(['a'], Array.from({ length: 200 }, () => () => (pass(1_000), running('2'))));
 	});
-	assert.deepEqual(delays, Array(5).fill(60_000));
-	assert.equal(result.sent.length, 6);
+	assert.equal(delays.length, 100);
+	assert.equal(result.sent.length, 101);
+	delays = await noDelay(async () => {
+		result = await run(['a'], [running('60'), busy('60'), busy('60'), busy('60'), running('60'), audio()]);
+	});
+	assert.deepEqual(delays, Array(4).fill(60_000));
+	assert.equal((await run(['a'], [running('300'), audio()])).sent.length, 1);
 	assert.equal(result.error.message, 'Aniwaffle is still working on an earlier try of this line');
 	assert.match(result.error.description, /^An earlier try of this line may already have been charged\./);
 });
@@ -366,6 +380,10 @@ test('stops when an earlier try cannot be repeated, and says that it may be char
 		assert.deepEqual([shown.status, shown.requestId], [answer.statusCode, 'rq_4']);
 		assert.equal((await run(['a'], [answer, audio()])).sent.length, 1);
 	}
+	const unknown = await failure('a', [receipt(410, 'something_new')]);
+	assert.equal(unknown.message, 'An earlier try of this line failed, or its audio is gone');
+	assert.match(unknown.description, /^An earlier try of this line may already have been charged\./);
+	assert.equal((await run(['a'], [receipt(503, 'idempotency_in_progress'), audio()])).sent.length, 1);
 });
 
 test('starts with Kohana and Flash', () => {

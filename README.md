@@ -84,14 +84,14 @@ The node is not offered as a tool inside the agent, because n8n does not pass on
 
 ## Charges and retries
 
-Aniwaffle charges each line it speaks.
+Each new recording can use credits.
 
-- **Retry On Fail:** if the answer to a line is lost and n8n runs the node again, the line is not charged twice. Aniwaffle sends the audio it already made. The other lines are not charged again either.
-- If **On Error** is one of the **Continue** options, n8n 3.7.6 runs the node again only if the first line failed. Any other line whose answer was lost leaves as an error, and it may be charged.
+- **Retry On Fail:** if the answer to a line is lost and n8n runs the node again, the line is not charged twice. For the same request, Aniwaffle can return the earlier audio while it is available, for up to 24 hours. The other lines are not charged again either.
+- With **Retry On Fail** and either **Continue** option, n8n 3.7.6 retries the whole node only if the first item fails. If the first succeeds, a later lost reply can leave an error and a charge without a file.
 - If Aniwaffle itself failed to make the audio (an HTTP status of 500 or more), the retry can stop with "An earlier try of this line failed, or its audio is gone".
-- **Running the workflow again** is a new execution and can charge lines again, also those that worked. After a lost answer, check your [history](https://aniwaffle.com/app/usage) first.
+- **Running the workflow again** is a new execution and can charge lines again, also those that worked. **Retry** from the **Executions** list starts a new execution too and may charge again. Check your Aniwaffle [history](https://aniwaffle.com/app/usage) first.
 
-If Aniwaffle is busy (HTTP 429), the node itself waits and tries up to three more times. It waits as long as Aniwaffle asks, and stops at once if that is more than a minute. If you cancel the execution, it sends no further items.
+If Aniwaffle is busy (HTTP 429), the node itself waits and tries up to three more times. It waits as long as Aniwaffle asks, and stops at once if that is more than a minute. **Retry On Fail** can start another attempt sooner. If you cancel the execution, it sends no further items.
 
 ## Troubleshooting
 
@@ -106,7 +106,7 @@ If Aniwaffle is busy (HTTP 429), the node itself waits and tries up to three mor
 | … is never closed, … is a stereo position tag | Correct the tags. See [Tags](https://aniwaffle.com/docs/emotion-tags). |
 | Aniwaffle did not finish the audio in time | The request was cut off after about two minutes. A shorter text usually helps: split it into several items of up to 2,000 characters. |
 | The answer from Aniwaffle is too large | The audio is over 128 MiB, about 11 minutes of stereo WAV. Choose MP3 or split the text. In a list, it is over 4 MiB: enter the ID instead. |
-| Aniwaffle is still working on an earlier try of this line | The answer to that try was lost, and the audio was not ready five minutes later. It may be charged: check your [history](https://aniwaffle.com/app/usage) before you run the workflow again. |
+| Aniwaffle is still working on an earlier try of this line | Aniwaffle reported that an earlier request was still running. The node stopped waiting. You may already have been charged. Check your [history](https://aniwaffle.com/app/usage) before running again. |
 | This line has changed since an earlier try in the same execution | **Text**, the voice, the model or the format gave another value when n8n ran the node again, for example because of a random number or the time. The earlier try may be charged. |
 | An earlier try of this line failed, or its audio is gone | It may be charged. Check your [history](https://aniwaffle.com/app/usage), then run the workflow again. |
 | Could not get an answer from Aniwaffle | Check that n8n can open `https://aniwaffle.com`. If the connection broke while Aniwaffle was speaking, the line may be charged. |
