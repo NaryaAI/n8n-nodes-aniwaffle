@@ -1,0 +1,126 @@
+{
+  "name": "Aniwaffle: speak lines",
+  "nodes": [
+    {
+      "id": "start",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "lines",
+      "name": "Lines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// One item per line.\nreturn [\n  { json: { text: \"<happy>おはよう！</happy>\" } },\n  { json: { text: \"今日もいい天気だね。\" } },\n  { json: { text: \"[laughing] 寝ぐせ、ついてるよ。\" } },\n];"
+      }
+    },
+    {
+      "id": "aniwaffle",
+      "name": "Aniwaffle",
+      "type": "@aniwaffle/n8n-nodes-aniwaffle.aniwaffle",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "operation": "generateSpeech",
+        "text": "={{ $json.text }}",
+        "voice": {
+          "__rl": true,
+          "mode": "list",
+          "value": "builtin_voice_068",
+          "cachedResultName": "Kohana"
+        },
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "waffle:0.1-flash-preview",
+          "cachedResultName": "Waffle Mono 0.1 Flash Preview"
+        },
+        "options": {
+          "fileName": "=line-{{ $itemIndex + 1 }}"
+        }
+      }
+    },
+    {
+      "id": "spoken",
+      "name": "Spoken",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        680,
+        -100
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "failed",
+      "name": "Failed",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        680,
+        100
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lines": {
+      "main": [
+        [
+          {
+            "node": "Aniwaffle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aniwaffle": {
+      "main": [
+        [
+          {
+            "node": "Spoken",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

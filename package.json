@@ -1,0 +1,63 @@
+{
+  "name": "@aniwaffle/n8n-nodes-aniwaffle",
+  "version": "0.1.0",
+  "description": "Aniwaffle node for n8n: generate anime-style character speech from text",
+  "license": "MIT",
+  "homepage": "https://github.com/NaryaAI/n8n-nodes-aniwaffle#readme",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "aniwaffle",
+    "text-to-speech",
+    "tts",
+    "anime",
+    "japanese"
+  ],
+  "author": {
+    "name": "Aniwaffle",
+    "email": "team@aniwaffle.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NaryaAI/n8n-nodes-aniwaffle.git"
+  },
+  "scripts": {
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "test": "node --test",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/AniwaffleApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Aniwaffle/Aniwaffle.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "*",
+    "eslint": "9.32.0",
+    "prettier": "3.6.2",
+    "release-it": "^21.1.0",
+    "typescript": "5.9.2"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "bugs": {
+    "url": "https://github.com/NaryaAI/n8n-nodes-aniwaffle/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
