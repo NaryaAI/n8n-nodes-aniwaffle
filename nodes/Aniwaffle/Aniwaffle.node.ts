@@ -180,7 +180,10 @@ export class Aniwaffle implements INodeType {
 				const options = this.getNodeParameter('options', i, {}) as IDataObject;
 
 				if (!text) {
-					throw fail('There is nothing to speak', "'Text' is empty, or holds only an AI's thinking.");
+					throw fail(
+						'There is nothing to speak',
+						"'Text' is empty, or holds only an AI's thinking.",
+					);
 				}
 				if (text.length > MAX_CHARACTERS) {
 					throw fail(

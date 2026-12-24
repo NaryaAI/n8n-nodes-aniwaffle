@@ -21,6 +21,16 @@ test('drops the thinking a text starts with', () => {
 	]);
 });
 
+test('drops the thinking before a closing tag that no opening tag precedes', () => {
+	check([
+		['plan</think>Hi', 'Hi'],
+		['Plan [1].\n</THINKING>\n\nHi', 'Hi'],
+		['<think>a</think>b</think>Hi', 'Hi'],
+		['a</think><think>b</think>Hi', 'Hi'],
+		['a</thinker>Hi', 'a\\</thinker>Hi'],
+	]);
+});
+
 test('drops everything if that thinking has no end', () => {
 	check(['<think>private', '<think', '<think>a<think>b</think>Hi'].map((text) => [text, '']));
 });
@@ -29,7 +39,6 @@ test('speaks a thinking tag anywhere else', () => {
 	check([
 		['Write <think> first.', 'Write \\<think> first.'],
 		['Hi <think>a</think>', 'Hi \\<think>a\\</think>'],
-		['a</think>Hi', 'a\\</think>Hi'],
 		['<thinker>Hi', '\\<thinker>Hi'],
 	]);
 });
@@ -67,7 +76,7 @@ test('escapes all other markup, so that it is spoken', () => {
 });
 
 test('reads long text in linear time', () => {
-	const units = ['<think>', '<think></think>', '<', '[', '[a](', '[a](b', '[a](b(c)', '[a](b "', '![', '\\', ' '];
+	const units = ['<think>', '</think>', '<think></think>', '<', '[', '[a](', '[a](b', '[a](b(c)', '[a](b "', '![', '\\', ' '];
 	for (const unit of units) {
 		const start = performance.now();
 		toSpeech(unit.repeat(200_000 / unit.length));

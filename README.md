@@ -41,7 +41,7 @@ A successful item has the audio as a binary file, and `text`, `voice`, `model`, 
 
 ### How the text is prepared
 
-If the text starts with an AI's thinking (`<think>` or `<thinking>`), that block is left out; without its closing tag, the whole text is. Links and images in Markdown keep only their words. [Waffle tags](https://aniwaffle.com/docs/emotion-tags) and your own escapes (`\[`, `\<`, `\\`) stay, and every other `[`, `<` and `\` is escaped so that it is spoken. Nothing else is changed.
+If the text starts with an AI's thinking (`<think>` or `<thinking>`), that block is left out; without its closing tag, the whole text is, and if only the closing tag is there, everything before it is. Links and images in Markdown keep only their words. [Waffle tags](https://aniwaffle.com/docs/emotion-tags) and your own escapes (`\[`, `\<`, `\\`) stay, and every other `[`, `<` and `\` is escaped so that it is spoken. Nothing else is changed.
 
 ## Credentials
 
@@ -73,7 +73,7 @@ If one line cannot be spoken, the node stops, and the files it has already made 
 
 ### Let an AI Agent speak
 
-Connect the output of an **AI Agent** node to an **Aniwaffle** node and set **Text** to the expression `{{ $json.output }}`. Thinking is left out only if the text starts with a `<think>` or `<thinking>` tag. If your model marks it in another way, remove it before this node.
+Connect the output of an **AI Agent** node to an **Aniwaffle** node and set **Text** to the expression `{{ $json.output }}`. Thinking is left out only if it is marked with `<think>` or `<thinking>` tags. If your model marks it in another way, remove it before this node.
 
 The node is not offered as a tool inside the agent, because n8n does not pass on files that come from tools.
 

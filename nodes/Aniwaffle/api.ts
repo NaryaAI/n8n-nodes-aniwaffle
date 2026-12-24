@@ -87,8 +87,7 @@ export async function aniwaffleRequest(
 ): Promise<IN8nHttpFullResponse & { requestId?: string }> {
 	const { path, ...rest } = options;
 	const fail = (failure: Failure) => aniwaffleError.call(this, failure, itemIndex);
-	const signal =
-		'getExecutionCancelSignal' in this ? this.getExecutionCancelSignal() : undefined;
+	const signal = 'getExecutionCancelSignal' in this ? this.getExecutionCancelSignal() : undefined;
 
 	const { apiKey } = await this.getCredentials('aniwaffleApi');
 	let key: string;
@@ -150,7 +149,9 @@ function refusal(
 			clean(detail, key, 300) ||
 			`Aniwaffle answered with HTTP status ${status}`,
 		advice:
-			status === 429 ? `Try again ${retryAfter ? `in ${retryAfter} seconds` : 'later'}.` : ADVICE[status],
+			status === 429
+				? `Try again ${retryAfter ? `in ${retryAfter} seconds` : 'later'}.`
+				: ADVICE[status],
 		status,
 		code: clean(code, key, 100),
 		requestId: clean(requestId, key, 100),
@@ -177,7 +178,10 @@ function noAnswer(error: Error): Failure {
 /** Text of the server without the key and control characters, cut to `length`. */
 function clean(value: unknown, key: string, length: number): string | undefined {
 	if (typeof value !== 'string') return undefined;
-	const text = value.split(key).join('[API key]').replace(/\p{Cc}+/gu, ' ');
+	const text = value
+		.split(key)
+		.join('[API key]')
+		.replace(/\p{Cc}+/gu, ' ');
 	return text.trim().slice(0, length) || undefined;
 }
 
