@@ -8,8 +8,19 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError, NodeConnectionTypes } from 'n8n-workflow';
 
-import { aniwaffleRequest } from './api';
+import { aniwaffleError, aniwaffleRequest, toErrorItem } from './api';
+import { MAX_AUDIO_BYTES } from './client';
 import { searchModels, searchVoices } from './lists';
+import { toSpeech } from './text';
+
+const MAX_CHARACTERS = 20_000;
+
+/** What `/v1/audio/speech` returns. A request for MP3 can be answered with WAV. */
+const AUDIO_FILES = new Map([
+	['audio/mpeg', { mimeType: 'audio/mpeg', extension: 'mp3' }],
+	['audio/wav', { mimeType: 'audio/wav', extension: 'wav' }],
+	['audio/x-wav', { mimeType: 'audio/wav', extension: 'wav' }],
+]);
 
 export class Aniwaffle implements INodeType {
 	description: INodeTypeDescription = {
@@ -95,7 +106,8 @@ export class Aniwaffle implements INodeType {
 					value: 'waffle:0.1-flash-preview',
 					cachedResultName: 'Waffle Mono 0.1 Flash Preview',
 				},
-				description: 'Every voice works with every model',
+				description:
+					'Every voice in the list works with every model. Your plan decides which models you can use.',
 				modes: [
 					{
 						displayName: 'From List',
@@ -137,7 +149,7 @@ export class Aniwaffle implements INodeType {
 							{ name: 'WAV', value: 'wav' },
 						],
 						default: 'mp3',
-						description: 'The type of audio file to create',
+						description: 'The type of audio file to ask for. MP3 can arrive as WAV.',
 					},
 					{
 						displayName: 'Put Output File in Field',
@@ -159,27 +171,51 @@ export class Aniwaffle implements INodeType {
 		const returnData: INodeExecutionData[] = [];
 
 		for (let i = 0; i < this.getInputData().length; i++) {
+			const fail = (message: string, advice: string) =>
+				aniwaffleError.call(this, { message, advice }, i);
 			try {
-				const text = String(this.getNodeParameter('text', i) ?? '');
+				const text = toSpeech(String(this.getNodeParameter('text', i) ?? ''));
 				const voice = this.getNodeParameter('voice', i, '', { extractValue: true }) as string;
 				const model = this.getNodeParameter('model', i, '', { extractValue: true }) as string;
 				const options = this.getNodeParameter('options', i, {}) as IDataObject;
 
-				const { body, headers } = await aniwaffleRequest.call(
+				if (!text) {
+					throw fail('There is nothing to speak', "'Text' is empty, or holds only an AI's thinking.");
+				}
+				if (text.length > MAX_CHARACTERS) {
+					throw fail(
+						"'Text' is longer than 20,000 characters",
+						'Split it into several items of up to 2,000 characters.',
+					);
+				}
+				// Aniwaffle speaks with the default model of the workspace if it does not know the ID.
+				if (!/^waffle:\S+$/.test(model)) {
+					throw fail(
+						'This is not the ID of a Waffle model',
+						"Choose a model from the list, or enter an ID that starts with 'waffle:'.",
+					);
+				}
+
+				const { body, headers, statusCode, requestId } = await aniwaffleRequest.call(
 					this,
 					{
 						method: 'POST',
 						path: '/audio/speech',
 						body: { input: text, voice, model, response_format: options.outputFormat ?? 'mp3' },
 						encoding: 'arraybuffer',
+						maxResponseBodyBytes: MAX_AUDIO_BYTES,
 					},
 					i,
 				);
 
-				// The response names the format that was really delivered.
-				const mimeType = String(headers['content-type']).split(';')[0];
-				const extension = mimeType === 'audio/mpeg' ? 'mp3' : 'wav';
-				const fileName = `${(options.fileName as string) || 'speech'}.${extension}`;
+				const contentType = String(headers['content-type']).split(';')[0].trim().toLowerCase();
+				const file = AUDIO_FILES.get(contentType);
+				if (!file || !Buffer.isBuffer(body) || !body.length) {
+					const message = 'Aniwaffle did not return an audio file';
+					throw aniwaffleError.call(this, { message, status: statusCode, requestId }, i);
+				}
+
+				const fileName = `${(options.fileName as string) || 'speech'}.${file.extension}`;
 				const binaryPropertyName = (options.binaryPropertyName as string) || 'data';
 				returnData.push({
 					json: {
@@ -188,23 +224,24 @@ export class Aniwaffle implements INodeType {
 						model,
 						fileName,
 						durationMs: Number(headers['x-audio-duration-ms']) || null,
-						requestId: headers['x-request-id'] ?? null,
+						requestId: requestId ?? null,
 					},
 					binary: {
 						[binaryPropertyName]: await this.helpers.prepareBinaryData(
-							body as Buffer,
+							body,
 							fileName,
-							mimeType,
+							file.mimeType,
 						),
 					},
 					pairedItem: { item: i },
 				});
 			} catch (error) {
-				if (!this.continueOnFail()) {
+				// After a cancel, going on would speak and bill the other items.
+				if (!this.continueOnFail() || this.getExecutionCancelSignal()?.aborted) {
 					// Returns the error unchanged if it is a NodeApiError already.
 					throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
 				}
-				returnData.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
+				returnData.push(toErrorItem(error as Error, i));
 			}
 		}
 

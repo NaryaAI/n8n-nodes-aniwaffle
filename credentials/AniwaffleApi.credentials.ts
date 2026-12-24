@@ -1,12 +1,13 @@
 import type {
-	IAuthenticateGeneric,
 	Icon,
+	ICredentialDataDecryptedObject,
 	ICredentialTestRequest,
 	ICredentialType,
+	IHttpRequestOptions,
 	INodeProperties,
 } from 'n8n-workflow';
 
-import { CLIENT_HEADER } from '../nodes/Aniwaffle/client';
+import { checkedKey, MAX_LIST_BYTES, REQUEST_DEFAULTS } from '../nodes/Aniwaffle/client';
 
 export class AniwaffleApi implements ICredentialType {
 	name = 'aniwaffleApi';
@@ -30,20 +31,21 @@ export class AniwaffleApi implements ICredentialType {
 		},
 	];
 
-	authenticate: IAuthenticateGeneric = {
-		type: 'generic',
-		properties: {
-			headers: {
-				Authorization: '=Bearer {{$credentials.apiKey}}',
-			},
-		},
-	};
+	// A function, because a generic definition cannot check the key before it goes into a header.
+	async authenticate(
+		{ apiKey }: ICredentialDataDecryptedObject,
+		request: IHttpRequestOptions,
+	): Promise<IHttpRequestOptions> {
+		const Authorization = `Bearer ${checkedKey(apiKey)}`;
+		return { ...request, headers: { ...request.headers, Authorization } };
+	}
 
 	test: ICredentialTestRequest = {
 		request: {
 			baseURL: 'https://aniwaffle.com/v1',
 			url: '/voices',
-			headers: CLIENT_HEADER,
+			maxResponseBodyBytes: MAX_LIST_BYTES,
+			...REQUEST_DEFAULTS,
 		},
 	};
 }
