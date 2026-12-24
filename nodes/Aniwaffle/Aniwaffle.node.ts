@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import type {
 	IDataObject,
 	IExecuteFunctions,
@@ -21,6 +23,24 @@ const AUDIO_FILES = new Map([
 	['audio/wav', { mimeType: 'audio/wav', extension: 'wav' }],
 	['audio/x-wav', { mimeType: 'audio/wav', extension: 'wav' }],
 ]);
+
+/**
+ * The same for every try of a line, also when n8n runs the node again after a failure, so that a lost
+ * answer is charged once. Another one for each item, loop round and execution. The text is left out: if
+ * it changes between two tries, Aniwaffle refuses the line instead of charging it again.
+ */
+function idempotencyKey(this: IExecuteFunctions, item: number): string {
+	const line = [
+		'n8n-nodes-aniwaffle',
+		this.getInstanceId(),
+		this.getWorkflow().id,
+		this.getExecutionId(),
+		this.getNode().id,
+		this.getWorkflowDataProxy(item).$thisRunIndex,
+		item,
+	];
+	return createHash('sha256').update(JSON.stringify(line)).digest('hex');
+}
 
 export class Aniwaffle implements INodeType {
 	description: INodeTypeDescription = {
@@ -66,7 +86,6 @@ export class Aniwaffle implements INodeType {
 				placeholder: 'e.g. <happy>Welcome back!</happy>',
 				description:
 					'The words to speak: up to 500 characters on the Free plan. On paid plans, keep each item to about 2,000. <a href="https://aniwaffle.com/docs/emotion-tags" target="_blank">Tags</a> direct the performance.',
-				displayOptions: { show: { operation: ['generateSpeech'] } },
 			},
 			{
 				displayName: 'Voice',
@@ -94,7 +113,6 @@ export class Aniwaffle implements INodeType {
 						placeholder: 'e.g. builtin_voice_068',
 					},
 				],
-				displayOptions: { show: { operation: ['generateSpeech'] } },
 			},
 			{
 				displayName: 'Model',
@@ -122,7 +140,6 @@ export class Aniwaffle implements INodeType {
 						placeholder: 'e.g. waffle:0.1-preview',
 					},
 				],
-				displayOptions: { show: { operation: ['generateSpeech'] } },
 			},
 			{
 				displayName: 'Options',
@@ -130,7 +147,6 @@ export class Aniwaffle implements INodeType {
 				type: 'collection',
 				placeholder: 'Add option',
 				default: {},
-				displayOptions: { show: { operation: ['generateSpeech'] } },
 				options: [
 					{
 						displayName: 'File Name',
@@ -204,6 +220,7 @@ export class Aniwaffle implements INodeType {
 					{
 						method: 'POST',
 						path: '/audio/speech',
+						idempotencyKey: idempotencyKey.call(this, i),
 						body: { input: text, voice, model, response_format: options.outputFormat ?? 'mp3' },
 						encoding: 'arraybuffer',
 						maxResponseBodyBytes: MAX_AUDIO_BYTES,

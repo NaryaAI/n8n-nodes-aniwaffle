@@ -1,7 +1,7 @@
 {
   "name": "@aniwaffle/n8n-nodes-aniwaffle",
   "version": "0.1.0",
-  "description": "Aniwaffle node for n8n: generate anime-style character speech from text",
+  "description": "Aniwaffle node for n8n: anime-style character speech in English and Japanese",
   "license": "MIT",
   "homepage": "https://github.com/NaryaAI/n8n-nodes-aniwaffle#readme",
   "keywords": [
@@ -11,6 +11,7 @@
     "text-to-speech",
     "tts",
     "anime",
+    "english",
     "japanese"
   ],
   "author": {
@@ -32,7 +33,8 @@
     "prepublishOnly": "n8n-node prerelease"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/tsconfig.tsbuildinfo"
   ],
   "n8n": {
     "n8nNodesApiVersion": 1,

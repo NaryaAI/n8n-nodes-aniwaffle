@@ -1,6 +1,9 @@
 // Runs the built node (npm run build) against fake API answers.
 import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
@@ -29,7 +32,7 @@ const refusal = (statusCode, body, headers = {}) => ({
 function n8n(answers, { apiKey = KEY, ...more } = {}) {
 	const sent = [];
 	const context = {
-		getNode: () => ({ name: 'Aniwaffle', type: 'aniwaffle', typeVersion: 1, parameters: {} }),
+		getNode: () => ({ id: 'node', name: 'Aniwaffle', type: 'aniwaffle', typeVersion: 1, parameters: {} }),
 		getCredentials: async (type) => (assert.equal(type, 'aniwaffleApi'), { apiKey }),
 		helpers: {
 			async httpRequestWithAuthentication(type, options) {
@@ -48,10 +51,18 @@ function n8n(answers, { apiKey = KEY, ...more } = {}) {
 	return { context, sent };
 }
 
+const IDS = { instance: 'instance', workflow: 'workflow', execution: '7', node: 'node', round: 0 };
+
 /** Runs the node on one item for each entry of `rows`: a text, or the parameters that differ. */
-async function run(rows, answers, { continueOnFail = false, signal, apiKey } = {}) {
+async function run(rows, answers, { continueOnFail = false, signal, apiKey, ids } = {}) {
+	const { instance, workflow, execution, node, round } = { ...IDS, ...ids };
 	const { context, sent } = n8n(answers, {
 		apiKey,
+		getInstanceId: () => instance,
+		getWorkflow: () => ({ id: workflow, name: 'w', active: false }),
+		getExecutionId: () => execution,
+		getNode: () => ({ id: node, name: 'Aniwaffle', type: 'aniwaffle', typeVersion: 1, parameters: {} }),
+		getWorkflowDataProxy: () => ({ $thisRunIndex: round }),
 		getInputData: () => rows.map(() => ({ json: {} })),
 		getNodeParameter(name, i, fallback, { extractValue } = {}) {
 			const row = typeof rows[i] === 'object' && rows[i] ? rows[i] : { text: rows[i] };
@@ -152,9 +163,12 @@ test('all four requests go to Aniwaffle only, with the key, the client name and 
 		'GET https://aniwaffle.com/v1/voices',
 	]);
 	for (const { headers, disableFollowRedirect } of seen) {
-		assert.deepEqual(headers, { ...CLIENT, Authorization: `Bearer ${KEY}` });
+		const { 'Idempotency-Key': lineKey, ...others } = headers;
+		assert.deepEqual(others, { ...CLIENT, Authorization: `Bearer ${KEY}` });
+		assert.equal(!!lineKey, headers === speech[0].headers, 'only speech has a line key');
 		assert.equal(disableFollowRedirect, true);
 	}
+	for (const { timeout } of [...speech, ...voices, ...models]) assert.equal(timeout, 300_000);
 	const MIB = 1024 * 1024;
 	assert.deepEqual(seen.map((request) => request.maxResponseBodyBytes / MIB), [128, 4, 4, 4]);
 	assert.match(CLIENT['X-Aniwaffle-Client'], /^([a-z][a-z0-9-]{0,31})\/([0-9A-Za-z][0-9A-Za-z.+-]{0,39})$/);
@@ -297,7 +311,83 @@ test('waits as long as Aniwaffle asks, up to a minute, and tries four times', as
 	assert.equal(error.description, 'Try again in 61 seconds. HTTP status: 429. Code: rate_limited.');
 });
 
-test('repeats nothing but a 429', async () => {
+const lineKeys = ({ sent }) => sent.map(({ headers }) => headers['Idempotency-Key']);
+const receipt = (status, code, headers) =>
+	refusal(status, { code, detail: 'Use a new key.', request_id: 'rq_4' }, headers);
+const running = (retryAfter) => receipt(409, 'idempotency_in_progress', retryAfter && { 'retry-after': retryAfter });
+
+test('a line has one key for all of its tries, and no other line has it', async () => {
+	const first = lineKeys(await run(['same', 'same'], [audio(), new Error('cut')]));
+	assert.match(first[0], /^[0-9a-f]{64}$/);
+	assert.notEqual(first[0], first[1]);
+	// n8n runs the whole node again. Another text keeps the key, so that Aniwaffle can refuse it.
+	assert.deepEqual(lineKeys(await run(['same', 'other'], [audio(), audio()])), first);
+
+	const others = await Promise.all(
+		Object.keys(IDS).map((id) => run(['same', 'same'], [audio(), audio()], { ids: { [id]: 'x' } })),
+	);
+	const all = [...first, ...others.flatMap(lineKeys)];
+	assert.equal(new Set(all).size, 12, 'instance, workflow, execution, node and loop round count');
+
+	await noDelay(async () => {
+		const { sent } = await run(['same'], [busy('1'), running('2'), busy(), audio()]);
+		assert.deepEqual(lineKeys({ sent }), Array(4).fill(first[0]));
+	});
+});
+
+test('waits up to five minutes for a line that Aniwaffle still works on', async () => {
+	let result;
+	let delays = await noDelay(async () => {
+		// These waits do not use up the tries of a busy server.
+		const answers = [running('2'), running(), running('0'), running('-5'), running('0.1'), running('90')];
+		result = await run(['a'], [...answers, busy(), busy(), busy(), audio()]);
+	});
+	assert.deepEqual(delays, [2_000, 2_000, 2_000, 2_000, 1_000, 90_000, 2_000, 4_000, 8_000]);
+	assert.equal(result.items.length, 1);
+
+	delays = await noDelay(async () => {
+		result = await run(['a'], Array.from({ length: 9 }, () => running('60')));
+	});
+	assert.deepEqual(delays, Array(5).fill(60_000));
+	assert.equal(result.sent.length, 6);
+	assert.equal(result.error.message, 'Aniwaffle is still working on an earlier try of this line');
+	assert.match(result.error.description, /^An earlier try of this line may already have been charged\./);
+});
+
+test('stops when an earlier try cannot be repeated, and says that it may be charged', async () => {
+	const answers = {
+		'This line has changed since an earlier try in the same execution': receipt(409, 'idempotency_conflict', { 'retry-after': '1' }),
+		'An earlier try of this line failed, or its audio is gone': receipt(410, 'idempotency_result_unavailable'),
+	};
+	for (const [message, answer] of Object.entries(answers)) {
+		const shown = await failure('a', [answer]);
+		assert.equal(shown.message, message);
+		assert.match(shown.description, /^An earlier try of this line may already have been charged\. .*app\/usage/);
+		assert.deepEqual([shown.status, shown.requestId], [answer.statusCode, 'rq_4']);
+		assert.equal((await run(['a'], [answer, audio()])).sent.length, 1);
+	}
+});
+
+test('starts with Kohana and Flash', () => {
+	const { properties } = new Aniwaffle().description;
+	const start = Object.fromEntries(properties.map(({ name, default: value }) => [name, value]));
+	assert.deepEqual([start.voice.value, start.voice.cachedResultName], [KOHANA, 'Kohana']);
+	assert.equal(start.model.value, FLASH);
+});
+
+test('takes the client version from the manifest', () => {
+	const folder = mkdtempSync(join(tmpdir(), 'aniwaffle-'));
+	try {
+		cpSync(join(import.meta.dirname, '../dist'), folder, { recursive: true });
+		writeFileSync(join(folder, 'package.json'), '{ "version": "9.8.7" }');
+		const { REQUEST_DEFAULTS } = require(join(folder, 'nodes/Aniwaffle/client.js'));
+		assert.equal(REQUEST_DEFAULTS.headers['X-Aniwaffle-Client'], 'n8n/9.8.7');
+	} finally {
+		rmSync(folder, { recursive: true });
+	}
+});
+
+test('repeats no other failure', async () => {
 	for (const answer of [refusal(500, {}), refusal(503, {}, { 'retry-after': '1' }), new Error('cut')]) {
 		assert.equal((await run(['a'], [answer, audio()])).sent.length, 1);
 	}
@@ -319,6 +409,7 @@ test('a cancel stops the wait, the request and the other items, also with contin
 	};
 	const soon = (abort) => setTimeout(() => abort.abort(), 10);
 	await cancel((abort) => () => (soon(abort), busy('30')));
+	await cancel((abort) => () => (soon(abort), running('30')));
 	await cancel((abort) => ({ abortSignal }) => {
 		soon(abort);
 		return new Promise((_, reject) => abortSignal.addEventListener('abort', () => reject(new Error('canceled'))));

@@ -14,18 +14,63 @@ type Context = IExecuteFunctions | ILoadOptionsFunctions;
 
 const MAX_TRIES = 4;
 const MAX_WAIT_SECONDS = 60;
+/** For a line that Aniwaffle still works on, because the answer to an earlier try was lost. */
+const MAX_UNFINISHED_SECONDS = 5 * 60;
 const MAX_ERROR_BYTES = 64 * 1024;
 // The answer starts when all of the audio exists. aniwaffle.com gives up on that after about two minutes, with a 524.
 const TIMEOUT_MS = 5 * 60 * 1000;
 
-const ADVICE: Record<string, string> = {
-	'401':
-		'Open the Aniwaffle credential and replace the API key. Your keys are at https://aniwaffle.com/app/keys.',
-	'402':
-		"Shorten 'Text' or split it into several items: the Free plan accepts up to 500 characters per item. If the text is short, check your credits at https://aniwaffle.com/app/billing.",
-	'524':
-		"'Text' may be too long for one request. Split it into several items of up to 2,000 characters.",
-};
+const MAYBE_CHARGED =
+	'An earlier try of this line may already have been charged. Check the history at https://aniwaffle.com/app/usage before you run the workflow again.';
+
+/** What we say about a status or a `code`. A `message` replaces the one in the answer. */
+const EXPLANATIONS = new Map<unknown, { advice: string; message?: string }>([
+	[
+		401,
+		{
+			advice:
+				'Open the Aniwaffle credential and replace the API key. Your keys are at https://aniwaffle.com/app/keys.',
+		},
+	],
+	[
+		402,
+		{
+			advice:
+				"Shorten 'Text' or split it into several items: the Free plan accepts up to 500 characters per item. If the text is short, check your credits at https://aniwaffle.com/app/billing.",
+		},
+	],
+	[
+		// From the proxy in front of Aniwaffle, whose own `detail` talks about origin servers.
+		524,
+		{
+			message: 'Aniwaffle did not finish the audio in time',
+			advice:
+				"'Text' may be too long for one request. Split it into several items of up to 2,000 characters.",
+		},
+	],
+	// Aniwaffle's own words for these ask for a "new key", which reads as if the API key were wrong.
+	[
+		'idempotency_in_progress',
+		{
+			message: 'Aniwaffle is still working on an earlier try of this line',
+			advice: MAYBE_CHARGED,
+		},
+	],
+	[
+		'idempotency_conflict',
+		{
+			message: 'This line has changed since an earlier try in the same execution',
+			advice: MAYBE_CHARGED,
+		},
+	],
+	[
+		'idempotency_result_unavailable',
+		{
+			message: 'An earlier try of this line failed, or its audio is gone',
+			advice: MAYBE_CHARGED,
+		},
+	],
+]);
 
 interface Failure {
 	message: string;
@@ -82,10 +127,12 @@ export async function aniwaffleRequest(
 	this: Context,
 	options: Pick<IHttpRequestOptions, 'method' | 'body' | 'encoding' | 'maxResponseBodyBytes'> & {
 		path: string;
+		/** Aniwaffle charges requests with the same key only once. */
+		idempotencyKey?: string;
 	},
 	itemIndex?: number,
 ): Promise<IN8nHttpFullResponse & { requestId?: string }> {
-	const { path, ...rest } = options;
+	const { path, idempotencyKey, ...rest } = options;
 	const fail = (failure: Failure) => aniwaffleError.call(this, failure, itemIndex);
 	const signal = 'getExecutionCancelSignal' in this ? this.getExecutionCancelSignal() : undefined;
 
@@ -97,7 +144,13 @@ export async function aniwaffleRequest(
 		throw fail({ message: (error as Error).message });
 	}
 
-	for (let attempt = 1; ; attempt++) {
+	const headers = {
+		...REQUEST_DEFAULTS.headers,
+		...(idempotencyKey && { 'Idempotency-Key': idempotencyKey }),
+	};
+	let tries = 0;
+	let unfinishedSeconds = 0;
+	for (;;) {
 		if (signal?.aborted) throw fail({ message: 'The execution was cancelled' });
 
 		let response: IN8nHttpFullResponse;
@@ -105,6 +158,7 @@ export async function aniwaffleRequest(
 			response = (await this.helpers.httpRequestWithAuthentication.call(this, 'aniwaffleApi', {
 				...REQUEST_DEFAULTS,
 				...rest,
+				headers,
 				url: `https://aniwaffle.com/v1${path}`,
 				json: true,
 				timeout: TIMEOUT_MS,
@@ -119,15 +173,24 @@ export async function aniwaffleRequest(
 			throw fail(noAnswer(error as Error));
 		}
 
-		const { statusCode, headers } = response;
+		const { statusCode, headers: answered } = response;
 		if (statusCode >= 200 && statusCode < 300) {
-			return { ...response, requestId: clean(headers['x-request-id'], key, 100) };
+			return { ...response, requestId: clean(answered['x-request-id'], key, 100) };
 		}
 
-		const retryAfter = Number(headers['retry-after']) || undefined;
-		const wait = retryAfter ?? 2 ** attempt;
-		// Aniwaffle refuses these before it generates anything, so a repeat is never billed twice.
-		if (statusCode === 429 && attempt < MAX_TRIES && wait <= MAX_WAIT_SECONDS) {
+		const retryAfter = Math.max(0, Number(answered['retry-after'])) || undefined;
+		let wait: number;
+		let isWorthWaiting: boolean;
+		if (parse(response.body).code === 'idempotency_in_progress') {
+			wait = Math.max(1, retryAfter ?? 2);
+			unfinishedSeconds += wait;
+			isWorthWaiting = unfinishedSeconds <= MAX_UNFINISHED_SECONDS;
+		} else {
+			tries++;
+			wait = retryAfter ?? 2 ** tries;
+			isWorthWaiting = statusCode === 429 && tries < MAX_TRIES && wait <= MAX_WAIT_SECONDS;
+		}
+		if (isWorthWaiting) {
 			// A cancelled wait rejects, and the next round reports it.
 			await sleep(wait * 1000, signal).catch(() => undefined);
 			continue;
@@ -142,16 +205,14 @@ function refusal(
 	retryAfter?: number,
 ): Failure {
 	const { detail, code, request_id: requestId } = parse(body);
+	const own = EXPLANATIONS.get(code) ?? EXPLANATIONS.get(status);
 	return {
 		message:
-			// This one comes from the proxy in front of Aniwaffle, whose own `detail` talks about origin servers.
-			(status === 524 && 'Aniwaffle did not finish the audio in time') ||
-			clean(detail, key, 300) ||
-			`Aniwaffle answered with HTTP status ${status}`,
+			own?.message ?? clean(detail, key, 300) ?? `Aniwaffle answered with HTTP status ${status}`,
 		advice:
 			status === 429
 				? `Try again ${retryAfter ? `in ${retryAfter} seconds` : 'later'}.`
-				: ADVICE[status],
+				: own?.advice,
 		status,
 		code: clean(code, key, 100),
 		requestId: clean(requestId, key, 100),

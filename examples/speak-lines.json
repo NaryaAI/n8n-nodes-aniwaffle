@@ -22,7 +22,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "// One item per line.\nreturn [\n  { json: { text: \"<happy>Good morning!</happy>\" } },\n  { json: { text: \"What a lovely day it is.\" } },\n  { json: { text: \"[laughing] Your hair is sticking up.\" } },\n];"
+        "jsCode": "// One item per line.\nreturn [\n  { json: { text: \"<happy>Good morning!</happy>\" } },\n  { json: { text: \"今日はいい天気ですね。\" } },\n  { json: { text: \"[laughing] Your hair is sticking up.\" } },\n];"
       }
     },
     {

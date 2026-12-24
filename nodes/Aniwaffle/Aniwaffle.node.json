@@ -3,7 +3,7 @@
 	"nodeVersion": "1.0",
 	"codexVersion": "1.0",
 	"categories": ["Marketing & Content", "Communication"],
-	"alias": ["TTS", "Text to Speech", "Speech", "Voice", "Audio", "Anime", "Japanese"],
+	"alias": ["TTS", "Text to Speech", "Speech", "Voice", "Audio", "Anime", "English", "Japanese"],
 	"resources": {
 		"credentialDocumentation": [
 			{ "url": "https://github.com/NaryaAI/n8n-nodes-aniwaffle#credentials" }

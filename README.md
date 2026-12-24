@@ -1,10 +1,10 @@
 # @aniwaffle/n8n-nodes-aniwaffle
 
-This is an n8n community node. It lets you generate character speech with [Aniwaffle](https://aniwaffle.com) in your n8n workflows. Aniwaffle is a text-to-speech service with anime-style voices.
+This is an n8n community node. It lets you generate character speech with [Aniwaffle](https://aniwaffle.com) in your n8n workflows. Aniwaffle is a text-to-speech service with anime-style voices in English and Japanese. The same voice can speak both.
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/n8n-community-license/) workflow automation platform.
 
-[Installation](#installation) · [Operations](#operations) · [Credentials](#credentials) · [Usage](#usage) · [Troubleshooting](#troubleshooting) · [What leaves n8n](#what-leaves-n8n) · [Compatibility](#compatibility) · [Resources](#resources)
+[Installation](#installation) · [Operations](#operations) · [Credentials](#credentials) · [Usage](#usage) · [Charges and retries](#charges-and-retries) · [Troubleshooting](#troubleshooting) · [What leaves n8n](#what-leaves-n8n) · [Compatibility](#compatibility) · [Resources](#resources)
 
 ## Installation
 
@@ -31,7 +31,7 @@ More in n8n's [installation guide](https://docs.n8n.io/integrations/community-no
 | **Options > Output Format** | MP3 (default) or WAV. |
 | **Options > Put Output File in Field** | The binary field that holds the file. The default is `data`. |
 
-Kohana, Miharu and Shiho are cleared for commercial use. Voices marked **(non-commercial)** are not. See [Voices](https://aniwaffle.com/docs/voices).
+Kohana, Miharu and Shiho are cleared for commercial use. Voices marked **(non-commercial)** are not. For a voice of your own workspace, it depends on the permission of that voice, `commercial_use` in the [voice API](https://aniwaffle.com/docs/api-voices).
 
 **Text**, **Voice** (By ID), **Model** (By ID) and the options accept expressions, so each item can have its own.
 
@@ -41,7 +41,12 @@ A successful item has the audio as a binary file, and `text`, `voice`, `model`, 
 
 ### How the text is prepared
 
-If the text starts with an AI's thinking (`<think>` or `<thinking>`), that block is left out; without its closing tag, the whole text is, and if only the closing tag is there, everything before it is. Links and images in Markdown keep only their words. [Waffle tags](https://aniwaffle.com/docs/emotion-tags) and your own escapes (`\[`, `\<`, `\\`) stay, and every other `[`, `<` and `\` is escaped so that it is spoken. Nothing else is changed.
+- **Thinking of an AI:** a block at the start of the text that is marked with `<think>` or `<thinking>` is left out. If its closing tag is missing, the whole text is left out. If only a closing tag is there, everything before it is left out. Thinking anywhere else is sent and spoken like any other text, so do not rely on this to keep something private.
+- **Markdown:** simple links and images, such as `[words](https://example.org)`, keep only their words. Other kinds, such as reference links, are not recognized.
+- **Tags:** [Waffle tags](https://aniwaffle.com/docs/emotion-tags) and your own escapes (`\[`, `\<`, `\\`) stay. Every other `[`, `<` and `\` is escaped so that it is spoken.
+- **Spaces** and line breaks at both ends are removed.
+
+The character limits count the text after these steps.
 
 ## Credentials
 
@@ -69,13 +74,24 @@ If one line cannot be spoken, the node stops, and the files it has already made 
 
 ### Example workflow
 
-[`examples/speak-lines.json`](https://github.com/NaryaAI/n8n-nodes-aniwaffle/blob/main/examples/speak-lines.json) speaks three English lines and sends any that fail to a separate output. Copy its content, paste it into an empty workflow and choose your credential in the **Aniwaffle** node.
+[`examples/speak-lines.json`](https://github.com/NaryaAI/n8n-nodes-aniwaffle/blob/main/examples/speak-lines.json) speaks three lines, two in English and one in Japanese, and sends any that fail to a separate output. Copy its content, paste it into an empty workflow and choose your credential in the **Aniwaffle** node.
 
 ### Let an AI Agent speak
 
-Connect the output of an **AI Agent** node to an **Aniwaffle** node and set **Text** to the expression `{{ $json.output }}`. Thinking is left out only if it is marked with `<think>` or `<thinking>` tags. If your model marks it in another way, remove it before this node.
+Connect the output of an **AI Agent** node to an **Aniwaffle** node and set **Text** to the expression `{{ $json.output }}`. Thinking is left out only if it is marked with `<think>` or `<thinking>` tags and stands at the start. In any other case, remove it before this node.
 
 The node is not offered as a tool inside the agent, because n8n does not pass on files that come from tools.
+
+## Charges and retries
+
+Aniwaffle charges each line it speaks.
+
+- **Retry On Fail:** if the answer to a line is lost and n8n runs the node again, the line is not charged twice. Aniwaffle sends the audio it already made. The other lines are not charged again either.
+- If **On Error** is one of the **Continue** options, n8n 3.7.6 runs the node again only if the first line failed. Any other line whose answer was lost leaves as an error, and it may be charged.
+- If Aniwaffle itself failed to make the audio (an HTTP status of 500 or more), the retry can stop with "An earlier try of this line failed, or its audio is gone".
+- **Running the workflow again** is a new execution and can charge lines again, also those that worked. After a lost answer, check your [history](https://aniwaffle.com/app/usage) first.
+
+If Aniwaffle is busy (HTTP 429), the node itself waits and tries up to three more times. It waits as long as Aniwaffle asks, and stops at once if that is more than a minute. If you cancel the execution, it sends no further items.
 
 ## Troubleshooting
 
@@ -89,24 +105,25 @@ The node is not offered as a tool inside the agent, because n8n does not pass on
 | This is not the ID of a Waffle model | Choose the model from the list, or enter an ID that starts with `waffle:`. |
 | … is never closed, … is a stereo position tag | Correct the tags. See [Tags](https://aniwaffle.com/docs/emotion-tags). |
 | Aniwaffle did not finish the audio in time | The request was cut off after about two minutes. A shorter text usually helps: split it into several items of up to 2,000 characters. |
-| The answer from Aniwaffle is too large | The audio is over 128 MiB, about 11 minutes of stereo WAV. Choose MP3 or split the text. |
-| Could not get an answer from Aniwaffle | Check that n8n can open `https://aniwaffle.com`. |
-
-If Aniwaffle is busy, the node waits as long as Aniwaffle asks, up to a minute, and tries again up to three times. If you cancel the execution, it sends no further items.
+| The answer from Aniwaffle is too large | The audio is over 128 MiB, about 11 minutes of stereo WAV. Choose MP3 or split the text. In a list, it is over 4 MiB: enter the ID instead. |
+| Aniwaffle is still working on an earlier try of this line | The answer to that try was lost, and the audio was not ready five minutes later. It may be charged: check your [history](https://aniwaffle.com/app/usage) before you run the workflow again. |
+| This line has changed since an earlier try in the same execution | **Text**, the voice, the model or the format gave another value when n8n ran the node again, for example because of a random number or the time. The earlier try may be charged. |
+| An earlier try of this line failed, or its audio is gone | It may be charged. Check your [history](https://aniwaffle.com/app/usage), then run the workflow again. |
+| Could not get an answer from Aniwaffle | Check that n8n can open `https://aniwaffle.com`. If the connection broke while Aniwaffle was speaking, the line may be charged. |
 
 ## What leaves n8n
 
-The node talks only to `https://aniwaffle.com` and follows no redirects.
+The node sends its requests only to `https://aniwaffle.com` and follows no redirects.
 
-- **Speech:** the prepared text, the voice ID, the model ID and the format.
-- **Lists and the credential test:** a request for the voices or models, without any of your data.
+- **Speech:** the prepared text, the voice ID, the model ID and the format. Also a hash that marks the line in this execution, so that it is charged once. The IDs of your n8n, workflow and execution cannot be read from it.
+- **Lists and the credential test:** a request for the voices or models, without your text or your search words.
 - **Every request:** your API key, and `n8n/` with the version of this package as the client name.
 
-n8n keeps the text and the audio in its execution data, as your n8n is set up to. See [Privacy](https://aniwaffle.com/privacy).
+n8n keeps the text and the audio in its execution data, as your n8n is set up to, and gives them to the nodes that follow. See [Privacy](https://aniwaffle.com/privacy).
 
 ## Compatibility
 
-Tested with n8n 3.7.6. The size limits need n8n 2.50.20 or later. The node has no runtime dependencies.
+Tested on n8n 3.7.6. Older versions may not enforce the size limits. The node has no runtime dependencies.
 
 ## Resources
 

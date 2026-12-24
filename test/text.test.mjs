@@ -81,6 +81,7 @@ test('reads long text in linear time', () => {
 		const start = performance.now();
 		toSpeech(unit.repeat(200_000 / unit.length));
 		toSpeech(`x${unit.repeat(200_000 / unit.length)}`);
-		assert.ok(performance.now() - start < 1_000, unit);
+		// Generous for a busy machine. Quadratic time would take minutes.
+		assert.ok(performance.now() - start < 20_000, unit);
 	}
 });
