@@ -1,6 +1,8 @@
 # @aniwaffle/n8n-nodes-aniwaffle
 
-This is an n8n community node. It lets you generate character speech with [Aniwaffle](https://aniwaffle.com) in your n8n workflows. Aniwaffle is a text-to-speech service with anime-style voices in English and Japanese. The same voice can speak both.
+This n8n community node turns text into anime-style character speech with [Aniwaffle](https://aniwaffle.com).
+
+The same character voice speaks English and Japanese, with tags for emotion, whispering and sounds such as `[laughing]`. For ASMR and headphone listening, choose Waffle Stereo for native stereo speech and use position tags to place the voice near one ear, as in `<left:near><whispering>Can you hear me?</whispering></left:near>`. See [Stereo and positioning](https://aniwaffle.com/docs/stereo).
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/n8n-community-license/) workflow automation platform.
 
@@ -8,10 +10,10 @@ This is an n8n community node. It lets you generate character speech with [Aniwa
 
 ## Installation
 
-This node is for an n8n that you host yourself. It is not verified by n8n and does not work on n8n Cloud. On n8n Cloud, use the [workflow files](#without-installing-a-package).
+This unverified community node runs on self-hosted n8n. On n8n Cloud, use the [workflow files](#without-installing-a-package).
 
-1. Start n8n with the environment variable `N8N_UNVERIFIED_PACKAGES_ENABLED=true`. With Docker, add `-e N8N_UNVERIFIED_PACKAGES_ENABLED=true` to `docker run`. Without it, n8n refuses unverified packages.
-2. Sign in as the owner or an admin of the instance, go to **Settings** > **Community nodes** and select **Install a community node**. If other community nodes are already there, the button is called **Install**.
+1. Start n8n with the environment variable `N8N_UNVERIFIED_PACKAGES_ENABLED=true`. With Docker, add `-e N8N_UNVERIFIED_PACKAGES_ENABLED=true` to `docker run`. Without it, n8n refuses to install unverified packages from npm on its settings page.
+2. Sign in as the owner or an admin of the instance, go to **Instance settings** > **Community nodes** and select **Install a community node**. If other community nodes are already there, the button is called **Install**. If this page is missing or read-only, ask your instance administrator.
 3. Enter `@aniwaffle/n8n-nodes-aniwaffle`.
 4. Accept the notice about unverified code and select **Install**.
 
@@ -22,9 +24,11 @@ If your n8n runs in queue mode, [install the package from the command line](http
 On n8n Cloud, or if you may not install packages, use one of these workflow files. They need only the nodes that come with n8n.
 
 - [`speak-a-line.json`](https://github.com/NaryaAI/n8n-nodes-aniwaffle/blob/main/examples/speak-a-line.json): one line, one WAV file.
-- [`speak-many-lines.json`](https://github.com/NaryaAI/n8n-nodes-aniwaffle/blob/main/examples/speak-many-lines.json): one WAV file for each row of a text.
+- [`speak-many-lines.json`](https://github.com/NaryaAI/n8n-nodes-aniwaffle/blob/main/examples/speak-many-lines.json): one WAV file per nonblank row.
 
-Copy the content of the file, paste it into an empty workflow and follow the note in it. Your API key goes into a **Bearer Auth** credential of n8n. We have run both files on n8n 3.7.6, not on n8n Cloud. The rest of this page is about the node. The files work in their own way, which their notes describe.
+Copy the content of the file, paste it into an empty workflow and follow the note in it. Your API key goes into a **Bearer Auth** credential of n8n. Both workflows ran on self-hosted n8n 3.7.6.
+
+If you run a workflow again on the same day without changing anything, you get the same audio at no extra cost. A line can be charged again if you change its text, voice, model, `take` or row, or if a new day has begun in the workflow's time zone.
 
 ## Operations
 
@@ -32,14 +36,14 @@ Copy the content of the file, paste it into an empty workflow and follow the not
 
 | Field | What it does |
 | --- | --- |
-| **Text** | The words to speak. Up to 500 characters on the Free plan. On paid plans, keep each item to about 2,000, because a request that takes longer than about two minutes is cut off. The node refuses more than 20,000. |
+| **Text** | The words to speak. Normally up to 500 characters on the Free plan. On paid plans, keep each item to about 2,000, because a request that takes longer than about two minutes is cut off. The node refuses more than 20,000. |
 | **Voice** | Choose a character from the list, or enter a voice ID. The default is Kohana. Voices of your own workspace come after the built-in ones. |
-| **Model** | Choose a model from the list, or enter an ID that starts with `waffle:`. The default is Waffle Mono Flash. Your plan decides which models you can use. |
+| **Model** | Choose a model from the list, or enter an ID that starts with `waffle:`. The default is Waffle Mono Flash. For stereo and ASMR, choose Waffle Stereo from the list. Your plan decides which models you can use. |
 | **Options > File Name** | The name of the file, without the extension. The default is `speech`. |
 | **Options > Output Format** | MP3 (default) or WAV. |
 | **Options > Put Output File in Field** | The binary field that holds the file. The default is `data`. |
 
-Kohana, Miharu and Shiho are cleared for commercial use. Voices marked **(non-commercial)** are not. For a voice of your own workspace, it depends on the permission of that voice, `commercial_use` in the [voice API](https://aniwaffle.com/docs/api-voices).
+The Free plan is normally for personal use. For commercial use, you need paid access when you generate the audio, and a voice that allows it. Kohana, Miharu and Shiho do. Voices marked **(non-commercial)** do not. For a voice of your own workspace, see `commercial_use` in the [voice API](https://aniwaffle.com/docs/api-voices). Details: [limits and commercial use](https://aniwaffle.com/docs/api-reference#billing).
 
 **Text**, **Voice** (By ID), **Model** (By ID) and the options accept expressions, so each item can have its own.
 
@@ -86,7 +90,7 @@ If one line cannot be spoken, the node stops, and the files it has already made 
 
 ### Let an AI Agent speak
 
-Connect the output of an **AI Agent** node to an **Aniwaffle** node and set **Text** to the expression `{{ $json.output }}`. Thinking is left out only if it is marked with `<think>` or `<thinking>` tags and stands at the start. In any other case, remove it before this node.
+Connect the output of an **AI Agent** node to an **Aniwaffle** node and set **Text** to the expression `{{ $json.output }}`. If its answers contain thinking, see [How the text is prepared](#how-the-text-is-prepared).
 
 The node is not offered as a tool inside the agent, because n8n does not pass on files that come from tools.
 
@@ -108,10 +112,10 @@ If Aniwaffle is busy (HTTP 429), the node itself waits and tries up to three mor
 | Invalid API key or token. | Replace the key in the credential. |
 | The API key is empty, or has a space … | Copy the key again. Nothing was sent. |
 | There is nothing to speak | **Text** is empty, or holds only an AI's thinking. |
-| This generation exceeds the workspace character allowance. | The Free plan takes up to 500 characters per item. Split the text into several items. |
+| This generation exceeds the workspace character allowance. | The Free plan normally takes up to 500 characters per item. Split the text into several items. |
 | voice_id … does not match any voice in this workspace. | Choose the voice from the list. A voice of a workspace works only with keys that have access to it. |
 | This is not the ID of a Waffle model | Choose the model from the list, or enter an ID that starts with `waffle:`. |
-| … is never closed, … is a stereo position tag | Correct the tags. See [Tags](https://aniwaffle.com/docs/emotion-tags). |
+| … is never closed, … is a stereo position tag | Correct the tags. Position tags need the model Waffle Stereo. See [Tags](https://aniwaffle.com/docs/emotion-tags). |
 | Aniwaffle did not finish the audio in time | The request was cut off after about two minutes. A shorter text usually helps: split it into several items of up to 2,000 characters. |
 | The answer from Aniwaffle is too large | The audio is over 128 MiB, about 11 minutes of stereo WAV. Choose MP3 or split the text. In a list, it is over 4 MiB: enter the ID instead. |
 | Aniwaffle is still working on an earlier try of this line | Aniwaffle reported that an earlier request was still running. The node stopped waiting. You may already have been charged. Check your [history](https://aniwaffle.com/app/usage) before running again. |
@@ -131,7 +135,7 @@ n8n keeps the text and the audio in its execution data, as your n8n is set up to
 
 ## Compatibility
 
-Tested on n8n 3.7.6. Older versions may not enforce the size limits. The node has no runtime dependencies.
+Tested on n8n 3.7.6. The node has no runtime dependencies.
 
 ## Resources
 
