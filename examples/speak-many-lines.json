@@ -1,0 +1,241 @@
+{
+  "name": "Aniwaffle: speak many lines",
+  "nodes": [
+    {
+      "id": "read-me",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "content": "## Make a character speak many lines\n1. Open **Speak**. Select **Connect to Bearer Auth**, paste your [Aniwaffle API key](https://aniwaffle.com/app/keys) into **Bearer Token** and select **Save**. If a credential is already there, check that it is your Aniwaffle key. Close **Speak**.\n2. Open **Lines** and write one line per row in `text`. Choose the voice and model there too.\n3. Select **Execute** at the bottom of the canvas.\n4. Open **Audio files**. There is one file per line: `line-01.wav`, `line-02.wav` and so on.\n\n**One item per line** splits the text. **Three at a time** sends 3 lines, waits for them, then sends the next 3. Keep its connections as they are. Executing again on the same day returns the same audio at no extra cost. For a new reading, or when **Speak** says that the result expired, raise `take`. That orders every line in **Lines** again. For one line, delete the others but keep their rows empty. [Voices](https://aniwaffle.com/docs/voices) · [Emotion tags](https://aniwaffle.com/docs/emotion-tags)\n\nFree is for personal use only. For commercial use, generate on a paid plan with Kohana, Miharu or Shiho.",
+        "width": 1200,
+        "height": 260
+      }
+    },
+    {
+      "id": "start",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        40,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "lines",
+      "name": "Lines",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "line-1",
+              "name": "text",
+              "type": "string",
+              "value": "<happy>おはよう！</happy>\n今日もいい天気だね。\n[laughing] Your hair is sticking up.\n<whispering>I'll tell you a secret later.</whispering>\nいってらっしゃい！"
+            },
+            {
+              "id": "line-2",
+              "name": "voice",
+              "type": "string",
+              "value": "builtin_voice_068"
+            },
+            {
+              "id": "line-3",
+              "name": "model",
+              "type": "string",
+              "value": "waffle:0.1-preview"
+            },
+            {
+              "id": "line-4",
+              "name": "take",
+              "type": "string",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "one-item-per-line",
+      "name": "One item per line",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Makes one item per line. There is nothing to change here: the words are in Lines.\nconst items = $input.all();\n// One item: every row of its text is a line. Several items, as from a spreadsheet: each of them is a line.\nconst rows = items.length === 1\n  ? String(items[0].json.text ?? '').split(/\\r?\\n/).map(text => ({ ...items[0].json, text }))\n  : items.map(({ json }) => ({ ...json, text: String(json.text ?? '').replace(/\\s*\\n\\s*/g, ' ') }));\n\n// The length counts what is sent, with the backslash that Speak puts before a bracket.\nconst length = $json => String($json.text).replace(/\\\\[[<\\\\]|<\\/?(?:happy|sad|angry|afraid|disgusted|surprised|embarrassed|aroused|whispering|shouting|center|(?:left|right):(?:near|far))>|\\[(?:sighing|gasping|panting|sniffing|laughing|groaning|crying|coughing|licking)\\]|[[<\\\\]/g, x => x.length > 1 ? x : '\\\\' + x).length;\n\nconst lines = [];\nfor (const [i, { text, voice, model, take }] of rows.entries()) {\n  if (!text.trim()) continue; // an empty row is not sent, and the others keep their numbers\n  const json = { line: i + 1, text: text.trim(), voice, model, take };\n  if (length(json) > 500) json.note = `Line ${i + 1} has ${length(json)} characters. The Free plan accepts 500.`;\n  lines.push({ json });\n}\nif (!lines.length) throw new Error('There are no lines to speak. Open Lines and write at least one.');\nreturn lines;"
+      }
+    },
+    {
+      "id": "three-at-a-time",
+      "name": "Three at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {
+        "batchSize": 3,
+        "options": {}
+      }
+    },
+    {
+      "id": "speak",
+      "name": "Speak",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        420
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://aniwaffle.com/v1/audio/speech",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "aniwaffle-n8n-workflow/0.1.0"
+            },
+            {
+              "name": "X-Aniwaffle-Client",
+              "value": "n8n-workflow/0.1.0"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ JSON.stringify([String($json.text).replace(/\\\\[[<\\\\]|<\\/?(?:happy|sad|angry|afraid|disgusted|surprised|embarrassed|aroused|whispering|shouting|center|(?:left|right):(?:near|far))>|\\[(?:sighing|gasping|panting|sniffing|laughing|groaning|crying|coughing|licking)\\]|[[<\\\\]/g, x => x.length > 1 ? x : '\\\\' + x), $json.voice, $json.model, $json.take, $json.line, $today.toISODate()]).hash('sha256') }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "input",
+              "value": "={{ String($json.text).replace(/\\\\[[<\\\\]|<\\/?(?:happy|sad|angry|afraid|disgusted|surprised|embarrassed|aroused|whispering|shouting|center|(?:left|right):(?:near|far))>|\\[(?:sighing|gasping|panting|sniffing|laughing|groaning|crying|coughing|licking)\\]|[[<\\\\]/g, x => x.length > 1 ? x : '\\\\' + x) }}"
+            },
+            {
+              "name": "voice",
+              "value": "={{ $json.voice }}"
+            },
+            {
+              "name": "model",
+              "value": "={{ $json.model }}"
+            },
+            {
+              "name": "response_format",
+              "value": "wav"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "audio-files",
+      "name": "Audio files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        280
+      ],
+      "parameters": {
+        "jsCode": "// Name the files line-01.wav, line-02.wav and so on, by the number of the line in Lines.\nconst items = $input.all();\nfor (const [i, line] of $('One item per line').all().entries()) items[i].json = line.json;\nfor (const [i, item] of items.entries()) {\n  const { fileExtension, mimeType } = item.binary.data;\n  const audio = await this.helpers.getBinaryDataBuffer(i, 'data');\n  item.binary.data = await this.helpers.prepareBinaryData(audio, `line-${String(item.json.line).padStart(2, '0')}.${fileExtension}`, mimeType);\n}\nreturn items;"
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lines": {
+      "main": [
+        [
+          {
+            "node": "One item per line",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per line": {
+      "main": [
+        [
+          {
+            "node": "Three at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Three at a time": {
+      "main": [
+        [
+          {
+            "node": "Audio files",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Speak",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Speak": {
+      "main": [
+        [
+          {
+            "node": "Three at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

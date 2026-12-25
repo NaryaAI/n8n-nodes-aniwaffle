@@ -4,19 +4,27 @@ This is an n8n community node. It lets you generate character speech with [Aniwa
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/n8n-community-license/) workflow automation platform.
 
-[Installation](#installation) · [Operations](#operations) · [Credentials](#credentials) · [Usage](#usage) · [Charges and retries](#charges-and-retries) · [Troubleshooting](#troubleshooting) · [What leaves n8n](#what-leaves-n8n) · [Compatibility](#compatibility) · [Resources](#resources)
+[Installation](#installation) · [Without installing](#without-installing-a-package) · [Operations](#operations) · [Credentials](#credentials) · [Usage](#usage) · [Charges and retries](#charges-and-retries) · [Troubleshooting](#troubleshooting) · [What leaves n8n](#what-leaves-n8n) · [Compatibility](#compatibility) · [Resources](#resources)
 
 ## Installation
 
-**Verified by n8n:** once n8n has verified the node, search for "Aniwaffle" in the nodes panel and select **Install**. This works on n8n Cloud and on self-hosted instances that allow verified community nodes. Only an owner or admin of the instance can do it.
+This node is for an n8n that you host yourself. It is not verified by n8n and does not work on n8n Cloud. On n8n Cloud, use the [workflow files](#without-installing-a-package).
 
-**Self-hosted, before the node is verified:** n8n blocks unverified packages by default. Start n8n with the environment variable `N8N_UNVERIFIED_PACKAGES_ENABLED=true`. Then:
+1. Start n8n with the environment variable `N8N_UNVERIFIED_PACKAGES_ENABLED=true`. With Docker, add `-e N8N_UNVERIFIED_PACKAGES_ENABLED=true` to `docker run`. Without it, n8n refuses unverified packages.
+2. Sign in as the owner or an admin of the instance, go to **Settings** > **Community nodes** and select **Install a community node**.
+3. Enter `@aniwaffle/n8n-nodes-aniwaffle`.
+4. Accept the notice about unverified code and select **Install**.
 
-1. Go to **Settings** > **Community nodes** and select **Install a community node**.
-2. Enter `@aniwaffle/n8n-nodes-aniwaffle`.
-3. Accept the notice about unverified code and select **Install**.
+If your n8n runs in queue mode, [install the package from the command line](https://docs.n8n.io/integrations/community-nodes/installation-and-management/manual-installation) instead. More in n8n's [installation guide](https://docs.n8n.io/integrations/community-nodes/installation-and-management/gui-installation).
 
-More in n8n's [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/).
+### Without installing a package
+
+On n8n Cloud, or if you may not install packages, use one of these workflow files. They need only the nodes that come with n8n.
+
+- [`speak-a-line.json`](https://github.com/NaryaAI/n8n-nodes-aniwaffle/blob/main/examples/speak-a-line.json): one line, one WAV file.
+- [`speak-many-lines.json`](https://github.com/NaryaAI/n8n-nodes-aniwaffle/blob/main/examples/speak-many-lines.json): one WAV file for each row of a text.
+
+Copy the content of the file, paste it into an empty workflow and follow the note in it. Your API key goes into a **Bearer Auth** credential of n8n. We have run both files on n8n 3.7.6, not on n8n Cloud. The rest of this page is about the node. The files work in their own way, which their notes describe.
 
 ## Operations
 
@@ -74,7 +82,7 @@ If one line cannot be spoken, the node stops, and the files it has already made 
 
 ### Example workflow
 
-[`examples/speak-lines.json`](https://github.com/NaryaAI/n8n-nodes-aniwaffle/blob/main/examples/speak-lines.json) speaks three lines, two in English and one in Japanese, and sends any that fail to a separate output. Copy its content, paste it into an empty workflow and choose your credential in the **Aniwaffle** node.
+[`examples/speak-lines.json`](https://github.com/NaryaAI/n8n-nodes-aniwaffle/blob/main/examples/speak-lines.json) uses this node. It speaks three lines, two in English and one in Japanese, and sends any that fail to a separate output. Copy its content, paste it into an empty workflow and choose your credential in the **Aniwaffle** node.
 
 ### Let an AI Agent speak
 
