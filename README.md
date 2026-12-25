@@ -11,7 +11,7 @@ This is an n8n community node. It lets you generate character speech with [Aniwa
 This node is for an n8n that you host yourself. It is not verified by n8n and does not work on n8n Cloud. On n8n Cloud, use the [workflow files](#without-installing-a-package).
 
 1. Start n8n with the environment variable `N8N_UNVERIFIED_PACKAGES_ENABLED=true`. With Docker, add `-e N8N_UNVERIFIED_PACKAGES_ENABLED=true` to `docker run`. Without it, n8n refuses unverified packages.
-2. Sign in as the owner or an admin of the instance, go to **Settings** > **Community nodes** and select **Install a community node**.
+2. Sign in as the owner or an admin of the instance, go to **Settings** > **Community nodes** and select **Install a community node**. If other community nodes are already there, the button is called **Install**.
 3. Enter `@aniwaffle/n8n-nodes-aniwaffle`.
 4. Accept the notice about unverified code and select **Install**.
 
