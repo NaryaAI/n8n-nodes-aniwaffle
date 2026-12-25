@@ -1,6 +1,6 @@
 # @aniwaffle/n8n-nodes-aniwaffle
 
-This n8n community node turns text into anime-style character speech with [Aniwaffle](https://aniwaffle.com).
+This is the official n8n community node for [Aniwaffle](https://aniwaffle.com). It turns text into anime-style character speech.
 
 The same character voice speaks English and Japanese, with tags for emotion, whispering and sounds such as `[laughing]`. For ASMR and headphone listening, choose Waffle Stereo for native stereo speech and use position tags to place the voice near one ear, as in `<left:near><whispering>Can you hear me?</whispering></left:near>`. See [Stereo and positioning](https://aniwaffle.com/docs/stereo).
 
@@ -10,7 +10,9 @@ The same character voice speaks English and Japanese, with tags for emotion, whi
 
 ## Installation
 
-This unverified community node runs on self-hosted n8n. On n8n Cloud, use the [workflow files](#without-installing-a-package).
+Search for **Aniwaffle** in the nodes panel of n8n. If it appears under **More from the community**, select it and then **Install**. This needs an owner or admin of the instance.
+
+If it does not appear there, you can install it from npm on self-hosted n8n:
 
 1. Start n8n with the environment variable `N8N_UNVERIFIED_PACKAGES_ENABLED=true`. With Docker, add `-e N8N_UNVERIFIED_PACKAGES_ENABLED=true` to `docker run`. Without it, n8n refuses to install unverified packages from npm on its settings page.
 2. Sign in as the owner or an admin of the instance, go to **Instance settings** > **Community nodes** and select **Install a community node**. If other community nodes are already there, the button is called **Install**. If this page is missing or read-only, ask your instance administrator.
@@ -21,7 +23,7 @@ If your n8n runs in queue mode, [install the package from the command line](http
 
 ### Without installing a package
 
-On n8n Cloud, or if you may not install packages, use one of these workflow files. They need only the nodes that come with n8n.
+If you cannot install the node, for example on n8n Cloud when it is not in the nodes panel, use one of these workflow files. They need only the nodes that come with n8n.
 
 - [`speak-a-line.json`](https://github.com/NaryaAI/n8n-nodes-aniwaffle/blob/main/examples/speak-a-line.json): one line, one WAV file.
 - [`speak-many-lines.json`](https://github.com/NaryaAI/n8n-nodes-aniwaffle/blob/main/examples/speak-many-lines.json): one WAV file per nonblank row.
@@ -73,7 +75,7 @@ You need an Aniwaffle account and an API key.
 ### Speak a line
 
 1. Add a **Manual Trigger** and an **Aniwaffle** node.
-2. Write something in **Text**, for example `<happy>Welcome back!</happy> You did great today.` Japanese works the same way: `<happy>おかえりなさい！</happy> 今日もお疲れさま。`
+2. Write something in **Text**, for example `<happy>Welcome back!</happy> You did great today.` Japanese text works the same way, with the same tags.
 3. Select **Execute step**, then **View** in the output to play the file.
 
 [Tags](https://aniwaffle.com/docs/emotion-tags) such as `<happy>` or `[laughing]` direct the performance.

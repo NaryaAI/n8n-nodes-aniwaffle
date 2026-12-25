@@ -1,0 +1,37 @@
+# Publishes a new version to npm, with a provenance statement: anyone can check that the package
+# was built from this repository, and from which commit. n8n asks for this before it verifies a node.
+#
+# To release, set the version in package.json and package-lock.json, commit it to main,
+# then push a tag with the same number, such as 0.1.1.
+#
+# npm trusts this file in this repository, so no npm token is stored on GitHub.
+
+name: Publish
+
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # npm login and provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - name: Compare the tag with package.json
+        run: test "$GITHUB_REF_NAME" = "$(node -p 'require("./package.json").version')"
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - run: npm publish --provenance

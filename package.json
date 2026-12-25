@@ -1,6 +1,6 @@
 {
   "name": "@aniwaffle/n8n-nodes-aniwaffle",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Use one anime-style voice for English and Japanese in n8n. Use tags for emotion, whispering and sounds, with native stereo for ASMR on headphones.",
   "license": "MIT",
   "homepage": "https://github.com/NaryaAI/n8n-nodes-aniwaffle#readme",
