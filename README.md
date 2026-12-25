@@ -28,7 +28,7 @@ On n8n Cloud, or if you may not install packages, use one of these workflow file
 
 Copy the content of the file, paste it into an empty workflow and follow the note in it. Your API key goes into a **Bearer Auth** credential of n8n. Both workflows ran on self-hosted n8n 3.7.6.
 
-If you run a workflow again on the same day without changing anything, you get the same audio at no extra cost. A line can be charged again if you change its text, voice, model, `take` or row, or if a new day has begun in the workflow's time zone.
+These two workflow files can replay a completed line at no extra cost while the audio is available, for up to 24 hours. Run it again on the same date in the workflow’s time zone with the same Aniwaffle API key, text, voice, model and `take`. In the many-line workflow, keep the same row number too. Changing any of these, including the date or API key, can cost credits again. The [installed node has different retry rules](#charges-and-retries).
 
 ## Operations
 
@@ -38,7 +38,7 @@ If you run a workflow again on the same day without changing anything, you get t
 | --- | --- |
 | **Text** | The words to speak. Normally up to 500 characters on the Free plan. On paid plans, keep each item to about 2,000, because a request that takes longer than about two minutes is cut off. The node refuses more than 20,000. |
 | **Voice** | Choose a character from the list, or enter a voice ID. The default is Kohana. Voices of your own workspace come after the built-in ones. |
-| **Model** | Choose a model from the list, or enter an ID that starts with `waffle:`. The default is Waffle Mono Flash. For stereo and ASMR, choose Waffle Stereo from the list. Your plan decides which models you can use. |
+| **Model** | Choose a model from the list or enter an ID starting with `waffle:`. The default is Waffle Mono 0.1 Flash Preview. For ASMR, choose Waffle Stereo 0.1 Preview. Your personal Free workspaces share three lifetime [Stereo trials](https://aniwaffle.com/docs/stereo) of up to 30 seconds each. |
 | **Options > File Name** | The name of the file, without the extension. The default is `speech`. |
 | **Options > Output Format** | MP3 (default) or WAV. |
 | **Options > Put Output File in Field** | The binary field that holds the file. The default is `data`. |
