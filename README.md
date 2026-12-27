@@ -1,8 +1,8 @@
 # @aniwaffle/n8n-nodes-aniwaffle
 
-This is the official n8n community node for [Aniwaffle](https://aniwaffle.com). It turns text into anime-style character speech.
+This is the official n8n community node for [Aniwaffle](https://aniwaffle.com?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en). It turns text into anime-style character speech.
 
-The same character voice speaks English and Japanese, with tags for emotion, whispering and sounds such as `[laughing]`. For ASMR and headphone listening, choose Waffle Stereo for native stereo speech and use position tags to place the voice near one ear, as in `<left:near><whispering>Can you hear me?</whispering></left:near>`. See [Stereo and positioning](https://aniwaffle.com/docs/stereo).
+The same character voice speaks English and Japanese, with tags for emotion, whispering and sounds such as `[laughing]`. For ASMR and headphone listening, choose Waffle Stereo for native stereo speech and use position tags to place the voice near one ear, as in `<left:near><whispering>Can you hear me?</whispering></left:near>`. See [Stereo and positioning](https://aniwaffle.com/docs/stereo?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en).
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/n8n-community-license/) workflow automation platform.
 
@@ -40,12 +40,12 @@ These two workflow files can replay a completed line at no extra cost while the 
 | --- | --- |
 | **Text** | The words to speak. Normally up to 500 characters on the Free plan. On paid plans, keep each item to about 2,000, because a request that takes longer than about two minutes is cut off. The node refuses more than 20,000. |
 | **Voice** | Choose a character from the list, or enter a voice ID. The default is Kohana. Voices of your own workspace come after the built-in ones. |
-| **Model** | Choose a model from the list or enter an ID starting with `waffle:`. The default is Waffle Mono 0.1 Flash Preview. For ASMR, choose Waffle Stereo 0.1 Preview. Your personal Free workspaces share three lifetime [Stereo trials](https://aniwaffle.com/docs/stereo) of up to 30 seconds each. |
+| **Model** | Choose a model from the list or enter an ID starting with `waffle:`. The default is Waffle Mono 0.1 Flash Preview. For ASMR, choose Waffle Stereo 0.1 Preview. Your personal Free workspaces share three lifetime [Stereo trials](https://aniwaffle.com/docs/stereo?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en) of up to 30 seconds each. |
 | **Options > File Name** | The name of the file, without the extension. The default is `speech`. |
 | **Options > Output Format** | MP3 (default) or WAV. |
 | **Options > Put Output File in Field** | The binary field that holds the file. The default is `data`. |
 
-The Free plan is normally for personal use. For commercial use, you need paid access when you generate the audio, and a voice that allows it. Kohana, Miharu and Shiho do. Voices marked **(non-commercial)** do not. For a voice of your own workspace, see `commercial_use` in the [voice API](https://aniwaffle.com/docs/api-voices). Details: [limits and commercial use](https://aniwaffle.com/docs/api-reference#billing).
+The Free plan is normally for personal use. For commercial use, you need paid access when you generate the audio, and a voice that allows it. Kohana, Miharu and Shiho do. Voices marked **(non-commercial)** do not. For a voice of your own workspace, see `commercial_use` in the [voice API](https://aniwaffle.com/docs/api-voices?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en). Details: [limits and commercial use](https://aniwaffle.com/docs/api-reference?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en#billing).
 
 **Text**, **Voice** (By ID), **Model** (By ID) and the options accept expressions, so each item can have its own.
 
@@ -57,7 +57,7 @@ A successful item has the audio as a binary file, and `text`, `voice`, `model`, 
 
 - **Thinking of an AI:** a block at the start of the text that is marked with `<think>` or `<thinking>` is left out. If its closing tag is missing, the whole text is left out. If only a closing tag is there, everything before it is left out. Thinking anywhere else is sent and spoken like any other text, so do not rely on this to keep something private.
 - **Markdown:** simple links and images, such as `[words](https://example.org)`, keep only their words. Other kinds, such as reference links, are not recognized.
-- **Tags:** [Waffle tags](https://aniwaffle.com/docs/emotion-tags) and your own escapes (`\[`, `\<`, `\\`) stay. Every other `[`, `<` and `\` is escaped so that it is spoken.
+- **Tags:** [Waffle tags](https://aniwaffle.com/docs/emotion-tags?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en) and your own escapes (`\[`, `\<`, `\\`) stay. Every other `[`, `<` and `\` is escaped so that it is spoken.
 - **Spaces** and line breaks at both ends are removed.
 
 The character limits count the text after these steps.
@@ -66,7 +66,7 @@ The character limits count the text after these steps.
 
 You need an Aniwaffle account and an API key.
 
-1. Create a key in [Aniwaffle Studio](https://aniwaffle.com/app/keys).
+1. Create a key in [Aniwaffle Studio](https://aniwaffle.com/app/keys?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en).
 2. In the **Aniwaffle** node, select **Connect to Aniwaffle**.
 3. Paste the key into **API Key** and select **Save**. n8n tests the key at once by reading the voice list.
 
@@ -78,7 +78,7 @@ You need an Aniwaffle account and an API key.
 2. Write something in **Text**, for example `<happy>Welcome back!</happy> You did great today.` Japanese text works the same way, with the same tags.
 3. Select **Execute step**, then **View** in the output to play the file.
 
-[Tags](https://aniwaffle.com/docs/emotion-tags) such as `<happy>` or `[laughing]` direct the performance.
+[Tags](https://aniwaffle.com/docs/emotion-tags?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en) such as `<happy>` or `[laughing]` direct the performance.
 
 ### Speak many lines
 
@@ -103,7 +103,7 @@ Each new recording can use credits.
 - **Retry On Fail:** if the answer to a line is lost and n8n runs the node again, the line is not charged twice. For the same request, Aniwaffle can return the earlier audio while it is available, for up to 24 hours. The other lines are not charged again either.
 - With **Retry On Fail** and either **Continue** option, n8n 3.7.6 retries the whole node only if the first item fails. If the first succeeds, a later lost reply can leave an error and a charge without a file.
 - If Aniwaffle itself failed to make the audio (an HTTP status of 500 or more), the retry can stop with "An earlier try of this line failed, or its audio is gone".
-- **Running the workflow again** is a new execution and can charge lines again, also those that worked. **Retry** from the **Executions** list starts a new execution too and may charge again. Check your Aniwaffle [history](https://aniwaffle.com/app/usage) first.
+- **Running the workflow again** is a new execution and can charge lines again, also those that worked. **Retry** from the **Executions** list starts a new execution too and may charge again. Check your Aniwaffle [history](https://aniwaffle.com/app/usage?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en) first.
 
 If Aniwaffle is busy (HTTP 429), the node itself waits and tries up to three more times. It waits as long as Aniwaffle asks, and stops at once if that is more than a minute. **Retry On Fail** can start another attempt sooner. If you cancel the execution, it sends no further items.
 
@@ -117,12 +117,12 @@ If Aniwaffle is busy (HTTP 429), the node itself waits and tries up to three mor
 | This generation exceeds the workspace character allowance. | The Free plan normally takes up to 500 characters per item. Split the text into several items. |
 | voice_id … does not match any voice in this workspace. | Choose the voice from the list. A voice of a workspace works only with keys that have access to it. |
 | This is not the ID of a Waffle model | Choose the model from the list, or enter an ID that starts with `waffle:`. |
-| … is never closed, … is a stereo position tag | Correct the tags. Position tags need the model Waffle Stereo. See [Tags](https://aniwaffle.com/docs/emotion-tags). |
+| … is never closed, … is a stereo position tag | Correct the tags. Position tags need the model Waffle Stereo. See [Tags](https://aniwaffle.com/docs/emotion-tags?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en). |
 | Aniwaffle did not finish the audio in time | The request was cut off after about two minutes. A shorter text usually helps: split it into several items of up to 2,000 characters. |
 | The answer from Aniwaffle is too large | The audio is over 128 MiB, about 11 minutes of stereo WAV. Choose MP3 or split the text. In a list, it is over 4 MiB: enter the ID instead. |
-| Aniwaffle is still working on an earlier try of this line | Aniwaffle reported that an earlier request was still running. The node stopped waiting. You may already have been charged. Check your [history](https://aniwaffle.com/app/usage) before running again. |
+| Aniwaffle is still working on an earlier try of this line | Aniwaffle reported that an earlier request was still running. The node stopped waiting. You may already have been charged. Check your [history](https://aniwaffle.com/app/usage?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en) before running again. |
 | This line has changed since an earlier try in the same execution | **Text**, the voice, the model or the format gave another value when n8n ran the node again, for example because of a random number or the time. The earlier try may be charged. |
-| An earlier try of this line failed, or its audio is gone | It may be charged. Check your [history](https://aniwaffle.com/app/usage), then run the workflow again. |
+| An earlier try of this line failed, or its audio is gone | It may be charged. Check your [history](https://aniwaffle.com/app/usage?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en), then run the workflow again. |
 | Could not get an answer from Aniwaffle | Check that n8n can open `https://aniwaffle.com`. If the connection broke while Aniwaffle was speaking, the line may be charged. |
 
 ## What leaves n8n
@@ -142,7 +142,7 @@ Tested on n8n 3.7.6. The node has no runtime dependencies.
 ## Resources
 
 - [n8n community nodes documentation](https://docs.n8n.io/integrations/community-nodes/)
-- [Aniwaffle documentation](https://aniwaffle.com/docs)
+- [Aniwaffle documentation](https://aniwaffle.com/docs?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en)
 
 ## License
 
