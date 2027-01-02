@@ -2,7 +2,7 @@
 
 This is the official n8n community node for [Aniwaffle](https://aniwaffle.com?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en). It turns text into anime-style character speech.
 
-The same character voice speaks English and Japanese, with tags for emotion, whispering and sounds such as `[laughing]`. For ASMR and headphone listening, choose Waffle Stereo for native stereo speech and use position tags to place the voice near one ear, as in `<left:near><whispering>Can you hear me?</whispering></left:near>`. See [Stereo and positioning](https://aniwaffle.com/docs/stereo?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en).
+The same character voice speaks English and Japanese, with tags for emotion, whispering and sounds such as `[laughing]`. For ASMR and headphone listening, choose Waffle ASMR for native stereo speech and use position tags to place the voice near one ear, as in `<left:near><whispering>Can you hear me?</whispering></left:near>`. See [Stereo and positioning](https://aniwaffle.com/docs/stereo?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en).
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/n8n-community-license/) workflow automation platform.
 
@@ -40,7 +40,7 @@ These two workflow files can replay a completed line at no extra cost while the 
 | --- | --- |
 | **Text** | The words to speak. Normally up to 500 characters on the Free plan. On paid plans, keep each item to about 2,000, because a request that takes longer than about two minutes is cut off. The node refuses more than 20,000. |
 | **Voice** | Choose a character from the list, or enter a voice ID. The default is Kohana. Voices of your own workspace come after the built-in ones. |
-| **Model** | Choose a model from the list or enter an ID starting with `waffle:`. The default is Waffle Mono 0.1 Flash Preview. For ASMR, choose Waffle Stereo 0.1 Preview. Your personal Free workspaces share three lifetime [Stereo trials](https://aniwaffle.com/docs/stereo?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en) of up to 30 seconds each. |
+| **Model** | Choose a model from the list or enter an ID starting with `waffle:`. The default is Waffle Mono 0.1 Flash Preview. For ASMR, choose Waffle ASMR 1.0 Preview. Your personal Free workspaces share three lifetime [Stereo trials](https://aniwaffle.com/docs/stereo?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en) of up to 30 seconds each. |
 | **Options > File Name** | The name of the file, without the extension. The default is `speech`. |
 | **Options > Output Format** | MP3 (default) or WAV. |
 | **Options > Put Output File in Field** | The binary field that holds the file. The default is `data`. |
@@ -117,7 +117,7 @@ If Aniwaffle is busy (HTTP 429), the node itself waits and tries up to three mor
 | This generation exceeds the workspace character allowance. | The Free plan normally takes up to 500 characters per item. Split the text into several items. |
 | voice_id … does not match any voice in this workspace. | Choose the voice from the list. A voice of a workspace works only with keys that have access to it. |
 | This is not the ID of a Waffle model | Choose the model from the list, or enter an ID that starts with `waffle:`. |
-| … is never closed, … is a stereo position tag | Correct the tags. Position tags need the model Waffle Stereo. See [Tags](https://aniwaffle.com/docs/emotion-tags?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en). |
+| … is never closed, … is a stereo position tag | Correct the tags. Position tags need the model Waffle ASMR. See [Tags](https://aniwaffle.com/docs/emotion-tags?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en). |
 | Aniwaffle did not finish the audio in time | The request was cut off after about two minutes. A shorter text usually helps: split it into several items of up to 2,000 characters. |
 | The answer from Aniwaffle is too large | The audio is over 128 MiB, about 11 minutes of stereo WAV. Choose MP3 or split the text. In a list, it is over 4 MiB: enter the ID instead. |
 | Aniwaffle is still working on an earlier try of this line | Aniwaffle reported that an earlier request was still running. The node stopped waiting. You may already have been charged. Check your [history](https://aniwaffle.com/app/usage?utm_source=github&utm_medium=referral&utm_campaign=integration-n8n-en) before running again. |
